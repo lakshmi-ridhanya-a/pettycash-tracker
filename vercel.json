@@ -3,6 +3,7 @@
   "rewrites": [
     { "source": "/api/transactions/:id", "destination": "/api/transactions?id=:id" },
     { "source": "/api/budgets/:category", "destination": "/api/budgets?category=:category" },
-    { "source": "/api/categories/:name", "destination": "/api/categories?name=:name" }
+    { "source": "/api/categories/:name", "destination": "/api/categories?name=:name" },
+    { "source": "/api/balances/:month", "destination": "/api/balances?month=:month" }
   ]
 }

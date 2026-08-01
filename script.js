@@ -4,6 +4,7 @@
 let transactions = [];
 let budgets = {};
 let customCategories = [];
+let openingBalances = {};
 let currency = "₹";
 let activeTheme = "light-theme";
 
@@ -52,6 +53,9 @@ const toggleMonthlyViewBtn = document.getElementById("toggleMonthlyView");
 const toggleOverallViewBtn = document.getElementById("toggleOverallView");
 const monthSelectorWrapper = document.getElementById("monthSelectorWrapper");
 const dashboardMonthInput = document.getElementById("dashboardMonth");
+const startingCashWrapper = document.getElementById("startingCashWrapper");
+const startingCashValue = document.getElementById("startingCashValue");
+const editStartingCashBtn = document.getElementById("editStartingCashBtn");
 
 // Welcome Banner Savings
 const savingsBannerText = document.getElementById("savingsBannerText");
@@ -120,6 +124,15 @@ const closeBudgetModalBtn = document.getElementById("closeBudgetModalBtn");
 const cancelBudgetBtn = document.getElementById("cancelBudgetBtn");
 const budgetModalCurrencyPrefix = document.getElementById("budgetModalCurrencyPrefix");
 
+// Cash Modal DOM
+const cashModal = document.getElementById("cashModal");
+const cashForm = document.getElementById("cashForm");
+const cashAmountInput = document.getElementById("cashAmount");
+const closeCashModalBtn = document.getElementById("closeCashModalBtn");
+const cancelCashBtn = document.getElementById("cancelCashBtn");
+const cashModalCurrencyPrefix = document.getElementById("cashModalCurrencyPrefix");
+const cashModalMonthText = document.getElementById("cashModalMonthText");
+
 // Confirmation Dialogs
 const confirmModal = document.getElementById("confirmModal");
 const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
@@ -169,6 +182,7 @@ async function loadState() {
     // Attempt loading from database server
     transactions = await apiFetch("/transactions");
     budgets = await apiFetch("/budgets");
+    openingBalances = await apiFetch("/balances") || {};
     
     const dbCats = await apiFetch("/categories");
     customCategories = dbCats || [];
@@ -199,6 +213,9 @@ async function loadState() {
 
     // Load Categories
     customCategories = JSON.parse(localStorage.getItem("pc_custom_categories")) || [];
+
+    // Load Opening Balances
+    openingBalances = JSON.parse(localStorage.getItem("pc_opening_balances")) || {};
   }
 
   // Load preferences
@@ -275,6 +292,23 @@ async function deleteBudgetState(category) {
   localStorage.setItem("pc_budgets", JSON.stringify(budgets));
 }
 
+async function saveOpeningBalanceState(month, amount) {
+  if (!isOffline) {
+    try {
+      await apiFetch("/balances", {
+        method: "POST",
+        body: JSON.stringify({ month, amount })
+      });
+      openingBalances[month] = amount;
+      return;
+    } catch (err) {
+      // Fallback
+    }
+  }
+  openingBalances[month] = amount;
+  localStorage.setItem("pc_opening_balances", JSON.stringify(openingBalances));
+}
+
 async function saveCategoryState(cat) {
   if (!isOffline) {
     try {
@@ -313,6 +347,7 @@ async function wipeDatabaseState() {
       transactions = [];
       budgets = {};
       customCategories = [];
+      openingBalances = {};
       return;
     } catch (err) {
       // Fallback
@@ -322,9 +357,11 @@ async function wipeDatabaseState() {
   localStorage.removeItem("pc_transactions");
   localStorage.removeItem("pc_budgets");
   localStorage.removeItem("pc_custom_categories");
+  localStorage.removeItem("pc_opening_balances");
   transactions = [];
   budgets = {};
   customCategories = [];
+  openingBalances = {};
 }
 
 // ==========================================================================
@@ -372,6 +409,9 @@ function updateDateDisplay() {
 function updateCurrencyPrefixes() {
   modalCurrencyPrefix.innerText = currency;
   budgetModalCurrencyPrefix.innerText = currency;
+  if (cashModalCurrencyPrefix) {
+    cashModalCurrencyPrefix.innerText = currency;
+  }
 }
 
 function getCategories(type) {
@@ -508,6 +548,46 @@ function updateUI() {
   }
 }
 
+function getOpeningBalanceForMonth(monthStr) {
+  // 1. If there is a manual override, use it
+  if (openingBalances[monthStr] !== undefined) {
+    return openingBalances[monthStr];
+  }
+
+  // 2. Base Case: If there are no transactions, starting balance is 0
+  if (transactions.length === 0) {
+    return 0;
+  }
+
+  // Find the earliest month from transactions to stop infinite recursion
+  const sortedDates = transactions.map(t => t.date).sort();
+  const earliestMonth = sortedDates[0].substring(0, 7);
+  if (monthStr <= earliestMonth) {
+    return 0; // Pre-dates or equals the start of records, default starting cash is 0
+  }
+
+  // Calculate previous month string YYYY-MM
+  const parts = monthStr.split("-");
+  const year = parseInt(parts[0]);
+  const month = parseInt(parts[1]);
+
+  let prevYear = year;
+  let prevMonth = month - 1;
+  if (prevMonth === 0) {
+    prevMonth = 12;
+    prevYear -= 1;
+  }
+  const prevMonthStr = `${prevYear}-${String(prevMonth).padStart(2, "0")}`;
+
+  // Recursive Closing Balance: Opening Balance + Incomes - Expenses
+  const prevOpening = getOpeningBalanceForMonth(prevMonthStr);
+  const prevTxs = transactions.filter(t => t.date.substring(0, 7) === prevMonthStr);
+  const prevIncome = prevTxs.filter(t => t.type === "income").reduce((sum, t) => sum + t.amount, 0);
+  const prevExpense = prevTxs.filter(t => t.type === "expense").reduce((sum, t) => sum + t.amount, 0);
+
+  return prevOpening + prevIncome - prevExpense;
+}
+
 function calculateSummaryStats() {
   const filteredTxs = getFilteredTransactions();
   
@@ -522,11 +602,34 @@ function calculateSummaryStats() {
     }
   });
 
-  const netBalance = incomeTotal - expenseTotal;
+  let openingBal = 0;
+  if (selectedView === "monthly") {
+    openingBal = getOpeningBalanceForMonth(selectedMonth);
+    
+    // Update dashboard Starting Cash indicators
+    if (startingCashWrapper && startingCashValue) {
+      startingCashWrapper.style.display = "flex";
+      startingCashValue.innerText = formatMoney(openingBal);
+    }
+  } else {
+    // Overall view: Starting Cash is the first month's opening balance
+    if (startingCashWrapper) {
+      startingCashWrapper.style.display = "none";
+    }
+    if (transactions.length > 0) {
+      const sortedDates = transactions.map(t => t.date).sort();
+      const earliestMonth = sortedDates[0].substring(0, 7);
+      openingBal = openingBalances[earliestMonth] || 0;
+    }
+  }
+
+  const netBalance = openingBal + incomeTotal - expenseTotal;
   
   let savingsRate = 0;
   if (incomeTotal > 0) {
-    savingsRate = Math.max(0, Math.round((netBalance / incomeTotal) * 100));
+    // Savings rate is relative to incoming cash flow behavior
+    const monthlyNetFlow = incomeTotal - expenseTotal;
+    savingsRate = Math.max(0, Math.round((monthlyNetFlow / incomeTotal) * 100));
   }
 
   // Inject in Stats cards
@@ -926,6 +1029,29 @@ function closeBudgetModal() {
   budgetForm.reset();
 }
 
+function openEditStartingCash() {
+  if (cashModalMonthText) {
+    cashModalMonthText.innerText = formatDateMonthYear(selectedMonth);
+  }
+  const currentVal = openingBalances[selectedMonth] !== undefined ? openingBalances[selectedMonth] : getOpeningBalanceForMonth(selectedMonth);
+  cashAmountInput.value = currentVal.toFixed(2);
+  cashModal.style.display = "flex";
+  cashAmountInput.focus();
+}
+
+function closeCashModal() {
+  cashModal.style.display = "none";
+  cashForm.reset();
+}
+
+function formatDateMonthYear(monthStr) {
+  const parts = monthStr.split("-");
+  const year = parts[0];
+  const month = parseInt(parts[1]) - 1;
+  const dateObj = new Date(year, month);
+  return dateObj.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+}
+
 function openDeleteConfirm(id) {
   targetDeleteId = id;
   confirmModal.style.display = "flex";
@@ -1007,6 +1133,19 @@ async function handleBudgetSubmit(e) {
   updateUI();
 }
 
+async function handleCashSubmit(e) {
+  e.preventDefault();
+  const amount = parseFloat(cashAmountInput.value);
+  if (isNaN(amount) || amount < 0) {
+    alert("Please enter a valid starting cash amount.");
+    return;
+  }
+
+  await saveOpeningBalanceState(selectedMonth, amount);
+  closeCashModal();
+  updateUI();
+}
+
 async function handleCategorySubmit(e) {
   e.preventDefault();
 
@@ -1063,6 +1202,7 @@ function exportJSON() {
     transactions,
     budgets,
     customCategories,
+    openingBalances,
     currency,
     theme: activeTheme,
     version: "3.0"
@@ -1094,6 +1234,7 @@ function handleJSONImport(e) {
       transactions = importedData.transactions;
       budgets = importedData.budgets || {};
       customCategories = importedData.customCategories || [];
+      openingBalances = importedData.openingBalances || {};
       currency = importedData.currency || "₹";
       activeTheme = importedData.theme || "light-theme";
 
@@ -1115,8 +1256,12 @@ function handleJSONImport(e) {
           for (const cat of customCategories) {
             await apiFetch("/categories", { method: "POST", body: JSON.stringify(cat) });
           }
+          // Re-post opening balances
+          for (const month of Object.keys(openingBalances)) {
+            await apiFetch("/balances", { method: "POST", body: JSON.stringify({ month, amount: openingBalances[month] }) });
+          }
         } catch (serverErr) {
-          console.warn("Failed to sync import with SQL server. Saving locally.");
+          console.warn("Failed to sync import with cloud server. Saving locally.");
         }
       }
 
@@ -1124,6 +1269,7 @@ function handleJSONImport(e) {
       localStorage.setItem("pc_transactions", JSON.stringify(transactions));
       localStorage.setItem("pc_budgets", JSON.stringify(budgets));
       localStorage.setItem("pc_custom_categories", JSON.stringify(customCategories));
+      localStorage.setItem("pc_opening_balances", JSON.stringify(openingBalances));
       localStorage.setItem("pc_currency", currency);
       localStorage.setItem("pc_theme", activeTheme);
 
@@ -1444,6 +1590,12 @@ function setupEventListeners() {
     selectedMonth = e.target.value;
     updateUI();
   });
+
+  // Starting Cash triggers
+  editStartingCashBtn.addEventListener("click", openEditStartingCash);
+  closeCashModalBtn.addEventListener("click", closeCashModal);
+  cancelCashBtn.addEventListener("click", closeCashModal);
+  cashForm.addEventListener("submit", handleCashSubmit);
 }
 
 function resetLedgerFilters() {

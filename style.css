@@ -1683,6 +1683,47 @@ body.light-theme .moon-icon {
   border-color: var(--accent-color);
 }
 
+.starting-cash-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  padding: 6px 16px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--card-shadow);
+}
+
+.starting-cash-label {
+  font-size: 13px;
+  font-weight: var(--weight-bold);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.starting-cash-val {
+  font-size: 14px;
+  font-weight: var(--weight-bold);
+  color: var(--accent-color);
+}
+
+.edit-cash-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: color var(--transition-fast);
+}
+
+.edit-cash-btn:hover {
+  color: var(--accent-color);
+}
+
 /* ==========================================================================
    CATEGORY MANAGEMENT FORM & CHIPS
    ========================================================================== */
@@ -1787,6 +1828,10 @@ body.light-theme .moon-icon {
     text-align: center;
   }
   .month-selector-wrapper {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .starting-cash-wrapper {
     width: 100%;
     justify-content: space-between;
   }
