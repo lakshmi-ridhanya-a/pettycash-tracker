@@ -1,0 +1,24 @@
+{
+  "name": "pettycash-tracker",
+  "version": "3.0.0",
+  "description": "Premium PettyCash Tracker Web Application with MongoDB Cloud Database",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "expense",
+    "tracker",
+    "pettycash",
+    "finance",
+    "mongodb",
+    "vercel"
+  ],
+  "author": "PettyCash team",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "mongodb": "^6.8.0"
+  }
+}

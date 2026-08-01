@@ -1,0 +1,29 @@
+==========================================================================
+                     CLIENT HANDOVER INSTRUCTIONS GUIDE
+==========================================================================
+
+To deliver this application to your client as a full-stack live website hosted on Vercel with a private, exclusive database, follow these packaging and deployment steps:
+
+1. COMPRESS/ZIP THE PROJECT DIRECTORY
+   Make sure to delete the "node_modules/" folder first (this reduces the zip file size from ~30MB to less than 1MB).
+   The zipped package should contain:
+   - index.html, style.css, script.js
+   - /api folder (containing transactions.js, budgets.js, categories.js, db.js, reset.js)
+   - vercel.json (Vercel routing config)
+   - package.json
+   - README.docx
+   - PettyCash_Tracker_Prompts.docx
+   - Online_Hosting_Guide.docx (Contains the detailed step-by-step deploy instructions)
+
+2. DEPLOYMENT TO VERCEL FOR CLIENT
+   Provide the following 3 steps to your client (or do it on their behalf) to put the website live:
+   
+   - Step A: Sign up for a free cloud database on MongoDB Atlas (https://www.mongodb.com/cloud/atlas) and copy their connection string (URI).
+   - Step B: Create a free account on Vercel (https://vercel.com) and deploy the zipped folder.
+   - Step C: Under Vercel project settings, add an Environment Variable named MONGODB_URI and paste their MongoDB connection string.
+   
+   The website is now instantly live! Whenever anyone accesses the URL, Vercel connects to the client's cloud MongoDB database. 
+
+3. OFFLINE STANDALONE MODE
+   - If the client does not want online hosting, they can simply double-click "index.html" locally on their machine. The application will detect the lack of serverless connection and automatically run in offline mode, storing all data securely in their browser's local storage.
+==========================================================================
