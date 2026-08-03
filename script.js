@@ -9,7 +9,7 @@ let currency = "₹";
 let activeTheme = "light-theme";
 
 // Run-time connection state
-const API_URL = "/api";
+let API_URL = localStorage.getItem("pc_api_url") || "/api";
 let isOffline = false;
 
 // Time Filter States
@@ -91,6 +91,10 @@ const exportJsonBtn = document.getElementById("exportJsonBtn");
 const importBtn = document.getElementById("importBtn");
 const importFileInput = document.getElementById("importFile");
 const resetAppBtn = document.getElementById("resetAppBtn");
+
+// Server API Configuration Elements
+const apiSettingsForm = document.getElementById("apiSettingsForm");
+const apiUrlInput = document.getElementById("apiUrlInput");
 
 // Categories Manager Elements
 const addCategoryForm = document.getElementById("addCategoryForm");
@@ -177,7 +181,26 @@ async function apiFetch(endpoint, options = {}) {
   }
 }
 
+function updateDatabaseStatus(status) {
+  const badge = document.getElementById("dbStatusBadge");
+  const text = document.getElementById("dbStatusText");
+  if (!badge || !text) return;
+
+  badge.className = "status-badge"; // reset classes
+  if (status === "connecting") {
+    badge.classList.add("status-connecting");
+    text.innerText = "Connecting...";
+  } else if (status === "online") {
+    badge.classList.add("status-online");
+    text.innerText = "Cloud Sync Active";
+  } else {
+    badge.classList.add("status-offline");
+    text.innerText = "Local/Offline Mode";
+  }
+}
+
 async function loadState() {
+  updateDatabaseStatus("connecting");
   try {
     // Attempt loading from database server
     transactions = await apiFetch("/transactions");
@@ -188,10 +211,12 @@ async function loadState() {
     customCategories = dbCats || [];
     
     isOffline = false;
+    updateDatabaseStatus("online");
     console.log("State synchronized successfully from database server.");
   } catch (err) {
     // Database Server Offline -> Fallback to localStorage
     isOffline = true;
+    updateDatabaseStatus("offline");
     
     // Load Transactions
     transactions = JSON.parse(localStorage.getItem("pc_transactions"));
@@ -383,6 +408,9 @@ window.addEventListener("DOMContentLoaded", async () => {
   setTheme(activeTheme);
   currencySelect.value = currency;
   updateCurrencyPrefixes();
+  if (apiUrlInput) {
+    apiUrlInput.value = localStorage.getItem("pc_api_url") || "";
+  }
 
   // Setup menus and chips
   populateCategorySelections();
@@ -1596,6 +1624,33 @@ function setupEventListeners() {
   closeCashModalBtn.addEventListener("click", closeCashModal);
   cancelCashBtn.addEventListener("click", closeCashModal);
   cashForm.addEventListener("submit", handleCashSubmit);
+
+  // Server API settings submission
+  if (apiSettingsForm) {
+    apiSettingsForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      let url = apiUrlInput.value.trim();
+      if (url) {
+        if (url.endsWith("/")) {
+          url = url.slice(0, -1);
+        }
+        localStorage.setItem("pc_api_url", url);
+        API_URL = url;
+      } else {
+        localStorage.removeItem("pc_api_url");
+        API_URL = "/api";
+      }
+
+      alert("Universal Database Connection URL Saved! Connecting...");
+      isOffline = false; // Reset offline status
+      try {
+        await loadState();
+        updateUI();
+      } catch (err) {
+        console.error("Failed to connect to configured API URL:", err);
+      }
+    });
+  }
 }
 
 function resetLedgerFilters() {

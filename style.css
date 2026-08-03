@@ -267,6 +267,75 @@ body.light-theme .moon-icon {
   flex-direction: column;
 }
 
+.title-with-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.status-connecting {
+  background-color: rgba(234, 179, 8, 0.12);
+  color: #eab308;
+}
+
+.status-connecting .status-dot {
+  background-color: #eab308;
+  animation: status-pulse 1.5s infinite;
+}
+
+.status-online {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+}
+
+.status-online .status-dot {
+  background-color: #10b981;
+}
+
+.status-offline {
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}
+
+.status-offline .status-dot {
+  background-color: #ef4444;
+}
+
+@keyframes status-pulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.9);
+    opacity: 0.6;
+  }
+}
+
 .header-right {
   display: flex;
   align-items: center;

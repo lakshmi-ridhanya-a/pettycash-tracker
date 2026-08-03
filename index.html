@@ -91,7 +91,13 @@
       <!-- HEADER -->
       <header class="content-header">
         <div class="header-left">
-          <h1 id="pageTitle">Dashboard</h1>
+          <div class="title-with-status">
+            <h1 id="pageTitle">Dashboard</h1>
+            <span id="dbStatusBadge" class="status-badge status-connecting">
+              <span class="status-dot"></span>
+              <span id="dbStatusText" class="status-text">Connecting...</span>
+            </span>
+          </div>
           <p id="currentDateDisplay" class="date-subtitle">Loading current date...</p>
         </div>
         <div class="header-right">
@@ -446,6 +452,24 @@
                 <p>No custom categories added yet. Add one above to get started!</p>
               </div>
             </div>
+          </div>
+
+          <!-- Cloud Synchronization Settings -->
+          <div class="settings-card">
+            <h3>Cloud Sync & Universal Server</h3>
+            <p class="settings-desc" style="margin-bottom: 20px;">Link this device to your live Vercel hosting server. Once linked, any edits you make on this or any other device will automatically sync to your secure cloud database.</p>
+            <form id="apiSettingsForm" class="api-settings-form">
+              <div class="form-row">
+                <div class="form-field full-width">
+                  <label for="apiUrlInput">Vercel API Base URL</label>
+                  <div class="amount-input-wrapper api-input-group" style="display: flex; gap: 8px;">
+                    <input type="url" id="apiUrlInput" placeholder="e.g. https://pettycash-tracker.vercel.app/api" style="flex: 1;" />
+                    <button type="submit" class="primary-btn" style="white-space: nowrap;">Link Server</button>
+                  </div>
+                  <small class="helper-text" style="color: var(--text-muted); display: block; margin-top: 6px;">Leave blank and save to use the local/relative backend server (`/api`).</small>
+                </div>
+              </div>
+            </form>
           </div>
 
           <!-- Portability -->
